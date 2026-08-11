@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>逻辑回归成本函数 - 编程提示</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #f0f2f5;
+            color: #1a1a2e;
+        }
+        .container {
+            background: white;
+            padding: 30px 35px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        h1 {
+            color: #1a1a2e;
+            border-bottom: 4px solid #4a90d9;
+            padding-bottom: 12px;
+            margin-top: 0;
+            font-size: 26px;
+        }
+        .subtitle {
+            color: #555;
+            margin: -5px 0 25px 0;
+            font-size: 15px;
+        }
+        .badge {
+            display: inline-block;
+            background: #4a90d9;
+            color: white;
+            padding: 2px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* ===== 折叠样式 ===== */
+        details {
+            margin: 14px 0;
+            padding: 14px 20px;
+            border: 2px solid #2c3e50;
+            border-radius: 10px;
+            background-color: #ffffff;
+            transition: all 0.25s ease;
+        }
+        details:hover {
+            border-color: #4a90d9;
+            box-shadow: 0 2px 10px rgba(74, 144, 217, 0.15);
+        }
+
+        /* 嵌套折叠 */
+        details details {
+            margin: 12px 0 12px 28px;
+            border-color: #4a90d9;
+            background-color: #f7faff;
+        }
+        details details details {
+            margin: 10px 0 10px 28px;
+            border-color: #27ae60;
+            background-color: #f5fcf5;
+        }
+        details details details details {
+            margin: 8px 0 8px 28px;
+            border-color: #e67e22;
+            background-color: #fef9f0;
+        }
+
+        /* ===== 标题样式 ===== */
+        summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: #2c3e50;
+            padding: 4px 0;
+            user-select: none;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        summary::-webkit-details-marker {
+            display: none;
+        }
+        summary::before {
+            content: "▶ ";
+            color: #4a90d9;
+            font-size: 14px;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+        details[open] > summary::before {
+            content: "▼ ";
+        }
+        summary:hover {
+            color: #4a90d9;
+        }
+        details[open] > summary {
+            color: #1a3d6e;
+        }
+        details[open] {
+            border-color: #4a90d9;
+            background-color: #fafcff;
+        }
+
+        /* ===== 内容样式 ===== */
+        .content {
+            padding: 10px 4px 4px 4px;
+            border-top: 1px solid #eef2f7;
+            margin-top: 12px;
+        }
+        .content ul {
+            padding-left: 22px;
+            margin: 8px 0 8px 0;
+        }
+        .content li {
+            margin: 8px 0;
+            line-height: 1.7;
+        }
+        .content p {
+            line-height: 1.7;
+            margin: 8px 0;
+        }
+        .content code {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            background: #eef2f7;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #c0392b;
+        }
+        .content pre {
+            background: #1e1e2e;
+            color: #e4e4e4;
+            padding: 14px 18px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13.5px;
+            line-height: 1.7;
+            margin: 10px 0;
+            border: none;
+        }
+        .content pre code {
+            background: transparent;
+            padding: 0;
+            color: #e4e4e4;
+            font-size: 13.5px;
+        }
+        .content .math {
+            font-style: italic;
+            color: #8e44ad;
+        }
+        .highlight-box {
+            background: #f8f9fa;
+            border-left: 4px solid #4a90d9;
+            padding: 10px 16px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .tag {
+            display: inline-block;
+            background: #4a90d9;
+            color: white;
+            padding: 1px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 4px;
+        }
+        .tag-green {
+            background: #27ae60;
+        }
+        .tag-orange {
+            background: #e67e22;
+        }
+
+        /* ===== 底部 ===== */
+        .footer {
+            margin-top: 30px;
+            padding-top: 16px;
+            border-top: 1px solid #e0e0e0;
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 640px) {
+            body {
+                padding: 10px;
+                margin: 10px;
+            }
+            .container {
+                padding: 16px 18px;
+            }
+            details {
+                padding: 10px 14px;
+            }
+            details details {
+                margin-left: 10px;
+            }
+            details details details {
+                margin-left: 10px;
+            }
+            pre {
+                font-size: 12px;
+                padding: 10px 12px;
+            }
+            .content pre code {
+                font-size: 12px;
+            }
+            h1 {
+                font-size: 20px;
+            }
+        }
+
+        /* 打印优化 */
+        @media print {
+            details {
+                border-color: #ccc !important;
+                break-inside: avoid;
+            }
+            details[open] {
+                border-color: #999 !important;
+            }
+            summary::before {
+                content: "▸ " !important;
+            }
+            body {
+                background: white;
+                padding: 20px;
+            }
+            .container {
+                box-shadow: none;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 逻辑回归成本函数</h1>
+        <p class="subtitle"><span class="badge">compute_cost</span> 编程提示</p>
+
+        <!-- ==================== 主折叠 ==================== -->
+        <details>
+            <summary><font size="3" color="darkgreen"><b>Click for hints</b></font></summary>
+
+            <div class="content">
+                <ul>
+                    <li>
+                        <strong>求和运算符示例：</strong><br>
+                        你可以用以下代码表示求和操作
+                        <span class="math">$h = \sum\limits_{i = 0}^{m-1} 2i$</span>：
+                        <pre><code>h = 0
+        for i in range(m):
+            h = h + 2 * i</code></pre>
+                    </li>
+                    <li>
+                        <strong>遍历所有样本：</strong><br>
+                        你可以使用 <code>for</code> 循环遍历 <code>X</code> 中的所有样本，并将每次迭代的 <code>loss</code> 累加到变量 <code>loss_sum</code> 中（在循环外初始化）。
+                    </li>
+                    <li>
+                        <strong>返回总成本：</strong><br>
+                        返回 <code>total_cost</code>，其值为 <code>loss_sum</code> 除以 <code>m</code>。
+                    </li>
+                </ul>
+
+                <!-- ==================== 第二层折叠 ==================== -->
+                <details>
+                    <summary><font size="2" color="darkblue"><b>Click for more hints</b></font></summary>
+
+                    <div class="content">
+                        <p><strong>以下是函数的整体实现框架：</strong></p>
+
+                        <pre><code>def compute_cost(X, y, w, b, lambda_=1):
+    m, n = X.shape
+
+    ### START CODE HERE ###
+    loss_sum = 0
+
+    # Loop over each training example
+    for i in range(m):
+
+        # First calculate z_wb = w[0]*X[i][0]+...+w[n-1]*X[i][n-1]+b
+        z_wb = 0
+        # Loop over each feature
+        for j in range(n):
+            # Add the corresponding term to z_wb
+            z_wb_ij =  # <-- Your code here to calculate w[j] * X[i][j]
+            z_wb += z_wb_ij  # equivalent to z_wb = z_wb + z_wb_ij
+        # Add the bias term to z_wb
+        z_wb += b  # equivalent to z_wb = z_wb + b
+
+        f_wb =  # <-- Your code here to calculate prediction f_wb for a training example
+        loss =  # <-- Your code here to calculate loss for a training example
+
+        loss_sum += loss  # equivalent to loss_sum = loss_sum + loss
+
+    total_cost = (1 / m) * loss_sum
+    ### END CODE HERE ###
+
+    return total_cost</code></pre>
+
+                        <p>如果仍然卡住了，可以查看下面的提示来计算 <code>z_wb_ij</code>、<code>f_wb</code> 和 <code>loss</code>。</p>
+
+                        <!-- ==================== 第三层折叠：z_wb_ij ==================== -->
+                        <details>
+                            <summary><font size="2" color="darkblue"><b>Hint to calculate z_wb_ij</b></font></summary>
+                            <div class="content">
+                                <p><code>z_wb_ij = w[j] * X[i][j]</code></p>
+                            </div>
+                        </details>
+
+                        <!-- ==================== 第三层折叠：f_wb ==================== -->
+                        <details>
+                            <summary><font size="2" color="darkblue"><b>Hint to calculate f_wb</b></font></summary>
+                            <div class="content">
+                                <p>
+                                    <span class="math">$f_{\mathbf{w},b}(\mathbf{x}^{(i)}) = g(z_{\mathbf{w},b}(\mathbf{x}^{(i)}))$</span>
+                                    其中 <span class="math">$g$</span> 是 sigmoid 函数。你可以直接调用上面实现的 <code>sigmoid</code> 函数。
+                                </p>
+                                <details>
+                                    <summary><font size="2" color="blue"><b>More hints to calculate f</b></font></summary>
+                                    <div class="content">
+                                        <p>你可以这样计算 <code>f_wb</code>：</p>
+                                        <pre><code>f_wb = sigmoid(z_wb)</code></pre>
+                                    </div>
+                                </details>
+                            </div>
+                        </details>
+
+                        <!-- ==================== 第三层折叠：loss ==================== -->
+                        <details>
+                            <summary><font size="2" color="darkblue"><b>Hint to calculate loss</b></font></summary>
+                            <div class="content">
+                                <p>
+                                    你可以使用 <a href="https://numpy.org/doc/stable/reference/generated/numpy.log.html" target="_blank" style="color:#4a90d9;">np.log</a> 函数来计算对数。
+                                </p>
+                                <details>
+                                    <summary><font size="2" color="blue"><b>More hints to calculate loss</b></font></summary>
+                                    <div class="content">
+                                        <p>你可以这样计算 <code>loss</code>：</p>
+                                        <pre><code>loss = -y[i] * np.log(f_wb) - (1 - y[i]) * np.log(1 - f_wb)</code></pre>
+                                    </div>
+                                </details>
+                            </div>
+                        </details>
+
+                    </div>
+                </details>
+            </div>
+        </details>
+
+        <!-- ==================== 底部提醒 ==================== -->
+        <div style="margin-top: 25px; padding: 16px 20px; background: #f0f7ff; border-radius: 10px; border: 1px solid #cce0ff;">
+            <h3 style="margin: 0 0 8px 0; color: #2c5282; font-size: 15px;">📝 成本函数公式回顾</h3>
+            <p style="margin: 0; font-size: 14px; line-height: 1.7;">
+                <span class="math">$J(\mathbf{w}, b) = -\frac{1}{m} \sum_{i=1}^{m} \left[ y^{(i)} \log(f_{\mathbf{w},b}(\mathbf{x}^{(i)})) + (1-y^{(i)}) \log(1-f_{\mathbf{w},b}(\mathbf{x}^{(i)})) \right]$</span>
+            </p>
+            <p style="margin: 6px 0 0 0; font-size: 13px; color: #555;">
+                其中 <span class="math">$f_{\mathbf{w},b}(\mathbf{x}^{(i)}) = \text{sigmoid}(\mathbf{w} \cdot \mathbf{x}^{(i)} + b)$</span>
+            </p>
+        </div>
+
+        <!-- ==================== 实现要点 ==================== -->
+        <div style="margin-top: 16px; padding: 14px 18px; background: #fef9e7; border-radius: 10px; border: 1px solid #f0d080;">
+            <h3 style="margin: 0 0 6px 0; color: #7c5a00; font-size: 14px;">💡 实现要点</h3>
+            <ul style="margin: 4px 0; padding-left: 20px; font-size: 14px; line-height: 1.8;">
+                <li>使用双重循环：外层遍历样本，内层遍历特征</li>
+                <li><code>z_wb = w[j] * X[i][j]</code> 累加所有特征</li>
+                <li><code>f_wb = sigmoid(z_wb + b)</code></li>
+                <li><code>loss = -y[i]*log(f_wb) - (1-y[i])*log(1-f_wb)</code></li>
+                <li>最后 <code>total_cost = loss_sum / m</code></li>
+            </ul>
+        </div>
+
+        <div class="footer">
+            <p>💡 点击各级标题展开/折叠提示 &nbsp;|&nbsp; 🎯 完成 <code>compute_cost</code> 函数</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 可选：为所有 details 添加平滑切换效果
+            const details = document.querySelectorAll('details');
+            details.forEach(detail => {
+                detail.addEventListener('toggle', function() {
+                    // 控制台可查看切换状态（调试用）
+                    // console.log('切换:', this.querySelector('summary')?.textContent?.trim());
+                });
+            });
+
+            // 可选：记住展开状态（使用 localStorage）
+            // 这里不启用，保持简洁
+        });
+    </script>
+</body>
+</html>
